@@ -148,6 +148,7 @@ cloudops-pulse/
 │   ├── alerts.yml         # ServiceDown / HighErrorRate rules
 │   └── grafana-dashboard.json  # 7-panel Grafana dashboard
 ├── k8s/                   # Namespace, Deployment (2 replicas), Service, Prometheus ConfigMap
+│   └── README.md          # kubectl apply, verify, and port-forward guide
 ├── .github/workflows/
 │   ├── ci.yml             # Test + lint + Docker build on push/PR
 │   └── deploy.yml         # Manual: build & push to GHCR (+ optional SSH)
