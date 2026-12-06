@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 4 new pytest tests (24 total): `/health` reporting the registered-service
+  count (0 → 1 → 0 across create/delete), service-name validation at the
+  boundaries (empty and 65 chars rejected, 64 accepted), latency-class
+  boundaries (199.9/200 and 999.9/1000), and `build_check_result` keeping
+  status `"unknown"` (not `"down"`) when no response arrives without an
+  error.
 - 6 new pytest tests (20 total): local-server checks for the up path (HTTP
   200) and the HTTP-error path (HTTP 500), `last_status` / `uptime_percent`
   propagation after a check, `/metrics` reflecting registered services and

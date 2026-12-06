@@ -167,6 +167,28 @@ def test_check_http_error_response_is_down():
     assert got.json()["uptime_percent"] == 0.0
 
 
+def test_health_reports_registered_service_count():
+    assert client.get("/health").json()["services_registered"] == 0
+    client.post("/api/services", json={"name": "counted", "url": "https://example.com"})
+    assert client.get("/health").json()["services_registered"] == 1
+    client.delete("/api/services/counted")
+    assert client.get("/health").json()["services_registered"] == 0
+
+
+def test_create_service_rejects_empty_and_overlong_name():
+    resp_empty = client.post("/api/services", json={"name": "", "url": "https://example.com"})
+    assert resp_empty.status_code == 422
+    resp_long = client.post(
+        "/api/services", json={"name": "x" * 65, "url": "https://example.com"}
+    )
+    assert resp_long.status_code == 422
+    # 64 chars is the documented max and must still be accepted.
+    resp_max = client.post(
+        "/api/services", json={"name": "x" * 64, "url": "https://example.com"}
+    )
+    assert resp_max.status_code == 201
+
+
 def test_metrics_reflect_registered_services_and_checks():
     with local_server(200) as url:
         client.post("/api/services", json={"name": "metricsvc", "url": url})

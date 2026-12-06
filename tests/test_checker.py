@@ -45,6 +45,22 @@ def test_is_healthy_latency_threshold():
     assert is_healthy(200, None) is True
 
 
+def test_classify_latency_boundaries():
+    assert classify_latency(199.9) == "fast"
+    assert classify_latency(200) == "slow"
+    assert classify_latency(999.9) == "slow"
+    assert classify_latency(1000) == "critical"
+
+
+def test_build_result_unknown_without_error():
+    # No response and no error: status stays "unknown", never "down".
+    result = build_check_result("api", "https://example.com", None, 3000.0)
+    assert result["status"] == "unknown"
+    assert result["healthy"] is False
+    assert result["error"] is None
+    assert result["latency_class"] == "critical"
+
+
 def test_build_result_error_with_status_code():
     result = build_check_result("api", "https://example.com", 500, 100.0, error="Server Error")
     assert result["status"] == "down"
