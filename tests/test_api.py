@@ -200,3 +200,54 @@ def test_metrics_reflect_registered_services_and_checks():
         client.get("/api/services/metricsvc/check")
         after = _metric_value(client.get("/metrics").text, "cloudops_service_checks_total")
     assert after == before + 1
+
+
+def test_check_mixed_uptime_across_services():
+    # One up service and one down service: the listing must keep each
+    # service's own last_status / uptime_percent, not a shared value.
+    with local_server(200) as up_url:
+        client.post("/api/services", json={"name": "up-one", "url": up_url})
+        client.get("/api/services/up-one/check")
+    with local_server(500) as down_url:
+        client.post("/api/services", json={"name": "down-one", "url": down_url})
+        client.get("/api/services/down-one/check")
+
+    listing = client.get("/api/services").json()
+    assert listing["count"] == 2
+    by_name = {s["name"]: s for s in listing["services"]}
+    assert by_name["up-one"]["last_status"] == "up"
+    assert by_name["up-one"]["uptime_percent"] == 100.0
+    assert by_name["down-one"]["last_status"] == "down"
+    assert by_name["down-one"]["uptime_percent"] == 0.0
+
+
+def test_metrics_up_down_counters():
+    before = client.get("/metrics").text
+    up0 = _metric_value(before, "cloudops_service_checks_up")
+    down0 = _metric_value(before, "cloudops_service_checks_down")
+
+    with local_server(200) as up_url:
+        client.post("/api/services", json={"name": "upcounter", "url": up_url})
+        client.get("/api/services/upcounter/check")
+    with local_server(500) as down_url:
+        client.post("/api/services", json={"name": "downcounter", "url": down_url})
+        client.get("/api/services/downcounter/check")
+
+    after = client.get("/metrics").text
+    assert _metric_value(after, "cloudops_service_checks_up") == up0 + 1
+    assert _metric_value(after, "cloudops_service_checks_down") == down0 + 1
+
+
+def test_delete_service_resets_history():
+    # A deleted service's check history must not leak into a fresh
+    # service registered later under the same name.
+    with local_server(500) as url:
+        client.post("/api/services", json={"name": "resetme", "url": url})
+        client.get("/api/services/resetme/check")
+    assert client.get("/api/services/resetme").json()["uptime_percent"] == 0.0
+
+    assert client.delete("/api/services/resetme").status_code == 204
+    client.post("/api/services", json={"name": "resetme", "url": "https://example.com"})
+    got = client.get("/api/services/resetme").json()
+    assert got["last_status"] is None
+    assert got["uptime_percent"] == 100.0

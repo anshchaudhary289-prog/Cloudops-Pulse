@@ -69,6 +69,16 @@ def test_build_result_error_with_status_code():
     assert result["status_code"] == 500
 
 
+def test_build_result_latency_rounding_and_none():
+    result = build_check_result("api", "https://example.com", 200, 42.567)
+    assert result["latency_ms"] == 42.57
+    assert result["latency_class"] == "fast"
+    no_latency = build_check_result("api", "https://example.com", None, None)
+    assert no_latency["latency_ms"] is None
+    assert no_latency["latency_class"] == "unknown"
+    assert no_latency["status"] == "unknown"
+
+
 def test_is_healthy_and_build_result():
     assert is_healthy(200, 100) is True
     assert is_healthy(500, 100) is False

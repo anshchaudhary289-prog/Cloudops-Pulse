@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- 4 new pytest tests (28 total): mixed up/down uptime in the services
+  listing (up service 100%, down service 0%, each keeping its own
+  `last_status`), `/metrics` up/down counters incrementing by exactly one
+  per check, deleting a service resetting its check history on re-register,
+  and `build_check_result` rounding latency to 2 decimals plus `None`
+  latency staying `None` with class `"unknown"`.
+
+### Fixed
+
+- README project-structure tree said "(20 tests)" — corrected to
+  "(28 tests)" to match the suite after this batch.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added
