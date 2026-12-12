@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 3 new pytest tests (31 total): whitespace-only service names rejected
+  and padded names stored trimmed, hostless URLs (`http://`,
+  `https:///path-only`) rejected, and check history capped at 100 entries
+  with the oldest dropped.
 - 4 new pytest tests (28 total): mixed up/down uptime in the services
   listing (up service 100%, down service 0%, each keeping its own
   `last_status`), `/metrics` up/down counters incrementing by exactly one
@@ -18,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Service creation accepted whitespace-only names (unreachable as a URL
+  path key) and hostless URLs like `http://` (right prefix, nothing to
+  check); names are now trimmed/validated and URLs must parse with an
+  http(s) scheme and a host.
 - README project-structure tree said "(20 tests)" — corrected to
   "(28 tests)" to match the suite after this batch.
 

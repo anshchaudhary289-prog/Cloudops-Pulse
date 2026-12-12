@@ -251,3 +251,37 @@ def test_delete_service_resets_history():
     got = client.get("/api/services/resetme").json()
     assert got["last_status"] is None
     assert got["uptime_percent"] == 100.0
+
+
+def test_create_service_rejects_blank_name_and_trims_padding():
+    # A whitespace-only name passes min_length but is unusable as a path key.
+    resp = client.post("/api/services", json={"name": "   ", "url": "https://example.com"})
+    assert resp.status_code == 422
+    # Padded names are stored trimmed so the service is reachable by name.
+    created = client.post(
+        "/api/services", json={"name": "  padded  ", "url": "https://example.com"}
+    )
+    assert created.status_code == 201
+    assert created.json()["name"] == "padded"
+    assert client.get("/api/services/padded").status_code == 200
+
+
+def test_create_service_rejects_hostless_url():
+    # "http://" has the right prefix but no host to ever check.
+    for bad_url in ("http://", "https:///path-only"):
+        resp = client.post("/api/services", json={"name": "hostless", "url": bad_url})
+        assert resp.status_code == 422, bad_url
+    assert client.get("/api/services").json()["count"] == 0
+
+
+def test_check_history_is_capped_at_100():
+    with local_server(200) as url:
+        client.post("/api/services", json={"name": "capped", "url": url})
+        # Seed a full history of failures, then one real (up) check:
+        # the cap must drop the oldest entry instead of growing past 100.
+        check_history["capped"] = [False] * 100
+        resp = client.get("/api/services/capped/check")
+    assert resp.status_code == 200
+    assert len(check_history["capped"]) == 100
+    assert check_history["capped"][-1] is True
+    assert resp.json()["uptime_percent"] == 1.0

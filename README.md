@@ -142,7 +142,7 @@ cloudops-pulse/
 ├── app/
 │   ├── main.py            # FastAPI app, routes, metrics, real HTTP checks
 │   └── checker.py         # Pure classification / latency / uptime logic
-├── tests/                 # pytest — API tests + checker unit tests (28 tests)
+├── tests/                 # pytest — API tests + checker unit tests (31 tests)
 ├── monitoring/
 │   ├── prometheus.yml     # Scrape config
 │   ├── alerts.yml         # ServiceDown / HighErrorRate rules

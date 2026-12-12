@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from typing import Optional
@@ -141,18 +142,27 @@ def list_services():
 
 @app.post("/api/services", status_code=201)
 def create_service(payload: ServiceCreate):
-    if not (payload.url.startswith("http://") or payload.url.startswith("https://")):
-        raise HTTPException(status_code=422, detail="url must start with http:// or https://")
-    if payload.name in services:
-        raise HTTPException(status_code=409, detail=f"Service '{payload.name}' already exists")
+    # Names are lookup keys in the URL path, so surrounding whitespace would
+    # make a service unreachable by its visible name; store the trimmed name.
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="name must not be blank")
+    parsed = urllib.parse.urlparse(payload.url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(
+            status_code=422,
+            detail="url must be an http:// or https:// URL with a host",
+        )
+    if name in services:
+        raise HTTPException(status_code=409, detail=f"Service '{name}' already exists")
     record = {
-        "name": payload.name,
+        "name": name,
         "url": payload.url,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "last_status": None,
     }
-    services[payload.name] = record
-    check_history[payload.name] = []
+    services[name] = record
+    check_history[name] = []
     return _service_out(record)
 
 
