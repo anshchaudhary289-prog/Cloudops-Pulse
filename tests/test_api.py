@@ -285,3 +285,23 @@ def test_check_history_is_capped_at_100():
     assert len(check_history["capped"]) == 100
     assert check_history["capped"][-1] is True
     assert resp.json()["uptime_percent"] == 1.0
+
+
+def test_create_service_rejects_slash_in_name():
+    # "a/b" would register fine but GET /api/services/a/b can never match
+    # the single-segment {name} route, leaving the service unreachable.
+    resp = client.post("/api/services", json={"name": "a/b", "url": "https://example.com"})
+    assert resp.status_code == 422
+    assert client.get("/api/services").json()["count"] == 0
+
+
+def test_create_service_trims_url_and_rejects_spaces_inside():
+    created = client.post(
+        "/api/services", json={"name": "trimurl", "url": "  https://example.com  "}
+    )
+    assert created.status_code == 201
+    assert created.json()["url"] == "https://example.com"
+    resp = client.post(
+        "/api/services", json={"name": "spaceurl", "url": "https://exam ple.com"}
+    )
+    assert resp.status_code == 422

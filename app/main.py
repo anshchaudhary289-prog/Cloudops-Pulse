@@ -147,17 +147,26 @@ def create_service(payload: ServiceCreate):
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="name must not be blank")
-    parsed = urllib.parse.urlparse(payload.url)
-    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+    if "/" in name:
+        # A slash would split the name across path segments, so
+        # GET/DELETE /api/services/{name} could never reach it.
+        raise HTTPException(status_code=422, detail="name must not contain '/'")
+    url = payload.url.strip()
+    parsed = urllib.parse.urlparse(url)
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.netloc
+        or any(ch.isspace() for ch in url)
+    ):
         raise HTTPException(
             status_code=422,
-            detail="url must be an http:// or https:// URL with a host",
+            detail="url must be an http:// or https:// URL with a host and no spaces",
         )
     if name in services:
         raise HTTPException(status_code=409, detail=f"Service '{name}' already exists")
     record = {
         "name": name,
-        "url": payload.url,
+        "url": url,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "last_status": None,
     }

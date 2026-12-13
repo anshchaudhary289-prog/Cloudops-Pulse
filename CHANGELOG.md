@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 2 new pytest tests (33 total): service names containing `/` rejected
+  (unreachable via the single-segment `{name}` route), and URLs stored
+  trimmed with spaces inside the URL rejected.
 - 3 new pytest tests (31 total): whitespace-only service names rejected
   and padded names stored trimmed, hostless URLs (`http://`,
   `https:///path-only`) rejected, and check history capped at 100 entries
@@ -22,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Service creation accepted names containing `/` (registered but
+  unreachable by GET/DELETE) and URLs with surrounding/inner spaces;
+  names with `/` are now rejected and URLs are trimmed and must contain
+  no spaces.
 - Service creation accepted whitespace-only names (unreachable as a URL
   path key) and hostless URLs like `http://` (right prefix, nothing to
   check); names are now trimmed/validated and URLs must parse with an
